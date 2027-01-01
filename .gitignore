@@ -1,0 +1,16 @@
+# Generated QuestaSim files; sim/ is recreated by Makefile
+/sim/
+**/work/
+modelsim.ini
+transcript
+*.wlf
+*.vcd
+*.fst
+*.ucdb
+*.log
+
+# Editor backups and temporary files
+*.bak
+*.tmp
+Thumbs.db
+.DS_Store
