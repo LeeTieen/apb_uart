@@ -1,0 +1,1 @@
+typedef uvm_sequencer #(tb_apb_seq_item) tb_apb_seqr;
