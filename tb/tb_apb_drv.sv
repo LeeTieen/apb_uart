@@ -22,22 +22,32 @@ class tb_apb_drv extends uvm_driver#(tb_apb_seq_item);
         uvm_phase phase
     );
         tb_apb_seq_item seq_item;
+        time last_edge;
+
         vif.drv_cb.PSEL    <= 1'b0;
         vif.drv_cb.PENABLE <= 1'b0;
         vif.drv_cb.PWRITE  <= 1'b0;
         vif.drv_cb.PADDR   <= 32'h0;
         vif.drv_cb.PWDATA  <= 32'h0;
         wait (vif.PRESETn === 1'b1);
+        @(vif.drv_cb);
+        last_edge = $time;
 
         forever begin
             seq_item_port.get_next_item(seq_item);
             if (vif.PRESETn !== 1'b1) begin
-                vif.drv_cb.PSEL     <= 1'b0;
-                vif.drv_cb.PENABLE  <= 1'b0;
+                vif.drv_cb.PSEL    <= 1'b0;
+                vif.drv_cb.PENABLE <= 1'b0;
                 wait (vif.PRESETn === 1'b1);
+                @(vif.drv_cb);
+                last_edge = $time;
             end
 
-            repeat (seq_item.idle_cycles + 1) @(vif.drv_cb); //IDLE
+            //IDLE
+            if (seq_item.idle_cycles > 0)
+                repeat (seq_item.idle_cycles) @(vif.drv_cb);
+            else if ($time != last_edge)
+                @(vif.drv_cb);
 
             //SETUP
             vif.drv_cb.PSEL    <= 1'b1;
@@ -51,6 +61,7 @@ class tb_apb_drv extends uvm_driver#(tb_apb_seq_item);
             vif.drv_cb.PENABLE <= 1'b1;
             do @(vif.drv_cb);
             while (vif.drv_cb.PREADY !== 1'b1);
+            last_edge = $time;
             if (!seq_item.write) begin
                 seq_item.data = vif.drv_cb.PRDATA;
             end
@@ -59,7 +70,6 @@ class tb_apb_drv extends uvm_driver#(tb_apb_seq_item);
             vif.drv_cb.PSEL    <= 1'b0;
             vif.drv_cb.PENABLE <= 1'b0;
             seq_item_port.item_done();
-            
         end
     endtask
 endclass
